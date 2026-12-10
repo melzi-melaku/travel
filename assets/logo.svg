@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Enizur Travel">
+  <circle cx="32" cy="32" r="31" fill="#0E4D33"/>
+  <circle cx="42" cy="19" r="6" fill="#D9A441"/>
+  <path d="M8 46 L23 24 L31 35 L39 26 L56 46 Z" fill="#F4F1E8"/>
+  <path d="M23 24 L27 30 L23 28.5 L19.5 30 Z" fill="#0E4D33" opacity=".25"/>
+  <path d="M26 58 C30 52, 40 52, 36 46 C33 42, 25 44, 30 40" fill="none" stroke="#D9A441" stroke-width="2.6" stroke-linecap="round"/>
+</svg>
