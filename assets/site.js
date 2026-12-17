@@ -1,97 +1,32 @@
-/* Enizur Travel — static version: no server needed.
-   Tours, prices and club plans are below. Booking, club and newsletter forms open the
-   visitor's email app with the request filled in, addressed to CONTACT_EMAIL. */
+/* Ras Dashn Tour & Travel: shared page behaviour. Content and prices are in data.js. */
 (function () {
   'use strict';
-
-  // ---------- Edit these to change the offer ----------
-  const CONTACT_EMAIL = 'hello@example.com';
-  // weekday: 0 = Sunday … 6 = Saturday. Each tour departs weekly on that day.
-  const TOURS = [
-    { id: 'lalibela', name: 'Lalibela rock-hewn churches', category: 'History', days: 3, price: 28500, weekday: 5, seats: 14,
-      summary: 'Fly north to the eleven medieval churches carved from a single rock, with a local priest as your guide.' },
-    { id: 'simien', name: 'Simien Mountains trek', category: 'Adventure', days: 5, price: 42000, weekday: 4, seats: 10,
-      summary: 'Hike the escarpment among gelada monkeys and walia ibex, sleeping in mountain lodges.' },
-    { id: 'danakil', name: 'Danakil Depression expedition', category: 'Adventure', days: 4, price: 55000, weekday: 2, seats: 8,
-      summary: 'Salt flats, sulphur springs and the lava lake of Erta Ale, one of the hottest places on earth.' },
-    { id: 'omo', name: 'Omo Valley cultures', category: 'Culture', days: 7, price: 68000, weekday: 6, seats: 10,
-      summary: 'Meet the communities of the south on market days, travelling with a respectful local host.' },
-    { id: 'gondar', name: 'Gondar castles and Lake Tana', category: 'History', days: 4, price: 33000, weekday: 3, seats: 14,
-      summary: 'Royal castles, island monasteries and the Blue Nile Falls in one easy loop.' },
-    { id: 'bale', name: 'Bale Mountains wildlife', category: 'Nature', days: 4, price: 36500, weekday: 5, seats: 10,
-      summary: 'Track Ethiopian wolves on the Sanetti Plateau and walk the Harenna cloud forest.' },
-    { id: 'harar', name: 'Harar old town', category: 'Culture', days: 3, price: 24000, weekday: 6, seats: 12,
-      summary: 'Wander the walled city\'s alleys, markets and coffee houses, and see the hyena feeding at dusk.' },
-    { id: 'zanzibar', name: 'Zanzibar beach escape', category: 'International', days: 6, price: 145000, weekday: 0, seats: 16,
-      summary: 'Flights from Addis, Stone Town and five nights by the Indian Ocean. Visa help included.' }
-  ];
-  const CHILD_RATE = 0.7; // children under 12 pay 70%
-  const PLANS = [
-    { id: 'explorer', name: 'Explorer', monthly: 1500, discount: 5, perks: ['5% off every tour', 'Early access to new departures', 'Monthly travel newsletter'] },
-    { id: 'voyager', name: 'Voyager', monthly: 3000, discount: 10, perks: ['10% off every tour', 'Free airport transfer in Addis', 'Priority seat holds for 48 hours'] },
-    { id: 'nomad', name: 'Nomad', monthly: 6000, discount: 15, perks: ['15% off every tour', 'One free day tour each year', 'Personal trip planner'] }
-  ].map(p => ({ ...p, yearly: p.monthly * 10 })); // yearly billing = two months free
-
-  // Departures in Addis Ababa time (UTC+3), from 3 to 120 days ahead
-  const addisDay = (offset = 0) => new Date(Date.now() + 3 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10);
-  function departuresFor(tour) {
-    const out = [];
-    for (let i = 3; i <= 120; i++) {
-      const d = addisDay(i);
-      if (new Date(d + 'T12:00:00Z').getUTCDay() === tour.weekday) out.push(d);
-    }
-    return out;
-  }
-  TOURS.forEach(t => { t.next = departuresFor(t)[0] || null; });
-
+  const D = window.RD;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const birr = n => 'ETB ' + Math.round(n).toLocaleString('en-US');
-  const shortDate = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  const longDate = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const PHONE = /^\+?[\d\s-]{9,18}$/;
+  const photo = name => `assets/photos/${name}.jpg`;
+  const wa = text => `https://wa.me/${D.WHATSAPP}` + (text ? `?text=${encodeURIComponent(text)}` : '');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tick = '<div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>';
-  const ref = p => p + '-' + Math.random().toString(16).slice(2, 8).toUpperCase();
+  const price = t => t.price ? `<span class="price">From $${esc(t.price)}<small>${esc(t.per)}</small></span>` : '<span class="price ask">Ask for price<small>Quoted on WhatsApp</small></span>';
+  const waIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3Z"/></svg>';
 
-  // Open the visitor's email app with the request filled in
-  function sendEmail(subject, lines) {
-    const body = lines.filter(l => l != null).join('\n');
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }
-  const mailNote = `<p class="sub">Your email app should open with the request filled in. Press send to reach us. Nothing opened? Email <a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a> or call us.</p>`;
-
-  function fieldError(f, msg) {
-    f.classList.toggle('invalid', !!msg);
-    let e = $('.err', f);
-    if (!e) { e = document.createElement('p'); e.className = 'err'; f.appendChild(e); }
-    e.textContent = msg || '';
-  }
-  function validate(form) {
-    let first = null;
-    $$('.field', form).forEach(f => {
-      const el = $('input, select, textarea', f);
-      if (!el) return;
-      const v = el.value.trim();
-      let msg = '';
-      if (el.required && !v) msg = el.dataset.msg || 'This field is required.';
-      else if (v && el.type === 'email' && !EMAIL.test(v)) msg = 'Enter a valid email address, for example name@example.com.';
-      else if (v && el.type === 'tel' && !PHONE.test(v)) msg = 'Enter a valid phone number, for example +251 911 234 567.';
-      fieldError(f, msg);
-      if (msg && !first) first = el;
-    });
-    if (first) first.focus();
-    return !first;
-  }
-  function formMsg(form, text, ok) {
-    const m = $('.form-msg', form);
-    m.textContent = text;
-    m.className = 'form-msg show ' + (ok ? 'ok' : 'bad');
-  }
-
-  document.getElementById('year').textContent = new Date().getFullYear();
+  // ---------- WhatsApp links and contact details ----------
+  $$('[data-wa]').forEach(a => { a.href = wa(a.dataset.wa); a.target = '_blank'; a.rel = 'noopener'; });
+  $$('[data-phone]').forEach(a => { a.href = 'tel:' + D.PHONE.replace(/\s/g, ''); a.textContent = D.PHONE; });
+  $$('[data-email]').forEach(a => { a.href = 'mailto:' + D.EMAIL; a.textContent = D.EMAIL; });
+  $$('[data-telegram]').forEach(el => {
+    if (!D.TELEGRAM) { el.hidden = true; return; }
+    const a = $('a', el) || el; a.href = 'https://t.me/' + D.TELEGRAM; a.textContent = '@' + D.TELEGRAM;
+  });
+  const float = document.createElement('a');
+  float.className = 'float-wa';
+  float.href = wa('Hi Ras Dashn, I’d like to ask about a tour.');
+  float.target = '_blank'; float.rel = 'noopener';
+  float.setAttribute('aria-label', 'Chat with us on WhatsApp');
+  float.innerHTML = waIcon.replace(/18/g, '28');
+  document.body.appendChild(float);
+  const year = $('#year'); if (year) year.textContent = new Date().getFullYear();
 
   // ---------- Header ----------
   const header = $('.site-header');
@@ -103,271 +38,166 @@
     const open = nav.classList.toggle('open');
     toggle.setAttribute('aria-expanded', open);
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    header.classList.add('scrolled');
+    if (open) header.classList.add('scrolled'); else onScroll();
   });
-  nav.addEventListener('click', e => { if (e.target.closest('a')) { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', false); } });
-  const links = $$('.nav a');
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(en => {
-      if (en.isIntersecting) links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
-    }), { rootMargin: '-45% 0px -50% 0px' });
-    ['about', 'tours', 'gallery', 'club', 'book', 'contact'].forEach(id => io.observe(document.getElementById(id)));
+
+  // ---------- Tour cards ----------
+const tagList = t => (t.tags && t.tags.length) ? `<span class="cat-tags">${t.tags.map(g => `<span class="cat">${esc(g)}</span>`).join('')}</span>` : '';
+  const tourCard = (t, kind) => `
+    <article class="tour">
+      <div class="ph"><img class="cover" src="${photo(t.photo)}" alt="${esc(t.name)}" loading="lazy"><span class="tag">${esc(t.length)}</span></div>
+      <div class="tour-body">
+        <div class="title-row"><h3>${esc(t.name)}</h3>${tagList(t)}</div>
+        ${t.drive ? `<p class="drive">${esc(t.drive)} from Addis</p>` : ''}
+        <div class="desc">
+          <p>${esc(t.text)}</p>
+          ${t.includes ? `<p class="incl"><b>Includes:</b> ${esc(t.includes)}</p>` : ''}
+          ${t.best ? `<p class="incl"><b>Best for:</b> ${esc(t.best)}</p>` : ''}
+        </div>
+        <button class="more" type="button" aria-expanded="false">More <span aria-hidden="true">▾</span></button>
+        <div class="foot">
+          ${t.quote ? '<span class="price ask">Custom quote<small>Sent within 24 hours</small></span>' : price(t)}
+          <a class="btn green" href="${wa(`Hi Ras Dashn, I’d like ${t.quote ? 'a custom trip' : 'to book'}: ${t.name}. Our dates:  Group size: `)}" target="_blank" rel="noopener">${waIcon} ${t.quote ? 'Ask for a quote' : 'Book on WhatsApp'}</a>
+        </div>
+      </div>
+    </article>`;
+  // "More" / "Less" toggle on tour descriptions
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.more'); if (!b) return;
+    const open = b.previousElementSibling.classList.toggle('open');
+    b.setAttribute('aria-expanded', open);
+    b.innerHTML = open ? 'Less <span aria-hidden="true">▴</span>' : 'More <span aria-hidden="true">▾</span>';
+  });
+  const fill = (sel, list) => { const el = $(sel); if (el) el.innerHTML = list.map(t => tourCard(t)).join(''); };
+  fill('#addis-grid', D.ADDIS_TOURS);
+  fill('#trips-grid', D.DAY_TRIPS);
+  const allTours = [...D.ADDIS_TOURS, ...D.DAY_TRIPS];
+  fill('#featured-grid', D.FEATURED.map(id => allTours.find(t => t.id === id)).filter(Boolean));
+
+  // Home page: "Journeys for every kind of traveller" with filter chips
+  const journeys = $('#journeys-grid');
+  if (journeys) {
+    const routes = D.ROUTES.map(r => ({ name: r.name, tags: r.tags, length: r.length, photo: r.photo, text: r.places, best: r.best, quote: true }));
+    const groups = {
+      'All': [...allTours, ...routes],
+      'Addis tours': D.ADDIS_TOURS,
+      'Day trips and weekends': D.DAY_TRIPS,
+      'Ethiopia tours': routes
+    };
+    ['History', 'Adventure', 'Nature', 'Culture'].forEach(tag => { groups[tag] = [...allTours, ...routes].filter(t => (t.tags || []).includes(tag)); });
+    const filters = $('#filters');
+    filters.innerHTML = Object.keys(groups).map((g, i) => (i === 4 ? '<span class="chip-sep" aria-hidden="true"></span>' : '') + `<button class="chip" type="button" aria-pressed="${i === 0}">${esc(g)}</button>`).join('');
+    const show = g => { journeys.innerHTML = groups[g].map(t => tourCard(t)).join(''); };
+    filters.addEventListener('click', e => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      $$('.chip', filters).forEach(c => c.setAttribute('aria-pressed', c === b));
+      show(b.textContent);
+    });
+    show('All');
   }
 
-  // ---------- Scroll-reveal statement: words fill in as you scroll ----------
-  const reveal = $('#reveal');
-  const words = reveal.textContent.trim().split(/\s+/);
-  reveal.setAttribute('aria-label', reveal.textContent.trim());
-  reveal.innerHTML = words.map(w => `<span class="w" aria-hidden="true">${esc(w)}</span>`).join(' ');
-  const spans = $$('.w', reveal);
-  function paintReveal() {
-    const r = reveal.getBoundingClientRect(), vh = window.innerHeight;
-    const p = reduced ? 1 : Math.min(Math.max((vh * 0.85 - r.top) / (r.height + vh * 0.4), 0), 1);
-    const n = Math.round(p * spans.length);
-    spans.forEach((s, i) => s.classList.toggle('on', i < n));
+  const routes = $('#routes-grid');
+  if (routes) routes.innerHTML = D.ROUTES.map(r => `
+    <article class="route">
+      <img src="${photo(r.photo)}" alt="${esc(r.name)}" loading="lazy">
+      <div class="route-body">
+        <div class="title-row"><h3>${esc(r.name)}</h3>${tagList(r)}</div>
+        <p class="places">${esc(r.places)}</p>
+        <dl><div><dt>Suggested length</dt><dd>${esc(r.length)}</dd></div><div><dt>Best for</dt><dd>${esc(r.best)}</dd></div></dl>
+        <div class="foot"><span class="price ask">Custom quote<small>Sent within 24 hours</small></span>
+        <a class="btn green" href="${wa(`Hi Ras Dashn, I’d like a custom trip: ${r.name} (${r.places}). Our dates:  Group size: `)}" target="_blank" rel="noopener">${waIcon} Ask for a quote</a></div>
+      </div>
+    </article>`).join('');
+
+  // Comparison table on the day trips page
+  const tbody = $('#trips-table');
+  if (tbody) tbody.innerHTML = D.DAY_TRIPS.map(t => `<tr><th scope="row">${esc(t.name)}</th><td>${esc(t.length)}</td><td>${esc(t.drive)}</td></tr>`).join('');
+
+  // ---------- Reviews (hidden until real ones are added in data.js) ----------
+  const rev = $('#reviews');
+  if (rev) {
+    if (!D.REVIEWS.length) rev.hidden = true;
+    else $('#reviews-grid').innerHTML = D.REVIEWS.map(r => `<figure class="review"><blockquote>“${esc(r.quote)}”</blockquote><figcaption>${esc(r.name)}${r.from ? `, ${esc(r.from)}` : ''}</figcaption></figure>`).join('');
   }
 
-  // ---------- Gallery wave: tiles placed along a sine curve ----------
-  function buildWave(el, phase) {
+  // ---------- About facts (only those filled in) ----------
+  const facts = $('#facts');
+  if (facts) {
+    const items = [
+      D.YEARS_GUIDING && [D.YEARS_GUIDING + ' years', 'guiding in Ethiopia'],
+      D.LICENCE && ['Licence ' + D.LICENCE, 'registered tour operator'],
+      ['Anywhere in Addis', 'free hotel or home pickup'],
+      ['USD or birr', 'pay the way that suits you']
+    ].filter(Boolean);
+    facts.innerHTML = items.map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  }
+
+  // ---------- Gallery wave ----------
+  const GALLERY = ['addis-skyline-dusk', 'wenchi-crater-lake', 'travellers-selfie', 'park-walkway', 'langano-beach', 'flag-square', 'gorge-cliff-walk',
+    'ostrich', 'lakeside-lodge', 'stadium-plaza', 'thatched-hut', 'flower-garden', 'menagesha-forest', 'holy-trinity-cathedral', 'palm-garden',
+    'lake-sunset', 'bole-aerial', 'guide-with-traveller', 'campfire-night', 'resort-aerial', 'city-view-garden', 'bishoftu-lake', 'dome-garden',
+    'addis-towers', 'warthogs', 'round-building', 'lake-park-aerial', 'historic-building', 'wooden-house', 'city-park-aerial'].map(photo);
+  const waveTop = $('#wave-top'), waveBottom = $('#wave-bottom');
+  function buildWave(el, offset) {
     const w = el.clientWidth, h = el.clientHeight;
-    const size = w < 600 ? 46 : 64, gap = w < 600 ? 10 : 14;
+    const size = w < 600 ? 52 : 76, gap = w < 600 ? 10 : 14;
     const count = Math.ceil(w / (size * 0.9 + gap)) + 2;
     let html = '';
     for (let i = 0; i < count; i++) {
       const x = i * (size * 0.9 + gap) - size / 2;
-      const y = (h - size) / 2 + Math.sin(i / count * Math.PI * 2 + phase) * (h - size) / 2.3 + (i % 3 - 1) * 6;
-      html += `<i style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"></i>`;
+      const y = (h - size) / 2 + Math.sin(i / count * Math.PI * 2 + (offset ? Math.PI : 0)) * (h - size) / 2.3 + (i % 3 - 1) * 6;
+      html += `<i style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;background-image:url('${GALLERY[(i + offset) % GALLERY.length]}')"></i>`;
     }
     el.innerHTML = html;
   }
-  const waveTop = $('#wave-top'), waveBottom = $('#wave-bottom');
-  function buildWaves() { buildWave(waveTop, 0); buildWave(waveBottom, Math.PI); }
-  function driftWaves() {
-    if (reduced) return;
-    const r = $('#gallery').getBoundingClientRect();
-    const p = (window.innerHeight - r.top) / (window.innerHeight + r.height);
-    if (p < 0 || p > 1) return;
-    waveTop.style.transform = `translateX(${(-p * 40).toFixed(1)}px)`;
-    waveBottom.style.transform = `translateX(${(p * 40).toFixed(1)}px)`;
-  }
-  buildWaves();
-  let rt;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(buildWaves, 150); });
-
-  // ---------- Counters ----------
-  function count(el) {
-    const target = +el.dataset.count, div = +el.dataset.div || 1, suffix = el.dataset.suffix || '';
-    const show = v => { el.textContent = Math.round(v / div).toLocaleString('en-US') + suffix; };
-    if (reduced) return show(target);
-    const t0 = performance.now(), dur = 1400;
-    let done = false;
-    (function step() {
-      if (done) return;
-      const k = Math.min((performance.now() - t0) / dur, 1);
-      show(target * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(step);
-    })();
-    setTimeout(() => { done = true; show(target); }, dur + 100);
-  }
-  const counters = $$('[data-count]');
-  if ('IntersectionObserver' in window) {
-    const co = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { count(en.target); co.unobserve(en.target); } }), { threshold: 0.6 });
-    counters.forEach(c => co.observe(c));
-  } else counters.forEach(count);
-
-  let ticking = false;
-  window.addEventListener('scroll', () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => { paintReveal(); driftWaves(); ticking = false; });
-  }, { passive: true });
-  paintReveal();
-
-  // ---------- Newsletter ----------
-  $('#nl-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const f = e.target, input = $('input', f), email = input.value.trim();
-    if (!EMAIL.test(email)) { formMsg(f, 'Enter a valid email address, for example name@example.com.', false); input.focus(); return; }
-    sendEmail('Newsletter sign-up', ['Please add me to the Enizur Travel newsletter.', '', 'Email: ' + email]);
-    formMsg(f, 'Your email app should open. Press send to subscribe.', true);
-    input.value = '';
-  });
-
-  // ---------- Tours ----------
-  const tours = TOURS;
-  const byId = id => tours.find(t => t.id === id);
-  const bookForm = $('#book-form'), tourSel = $('#b-tour');
-
-  function chooseTour(id) {
-    tourSel.value = id;
-    tourSel.dispatchEvent(new Event('change'));
+  if (waveTop) {
+    const build = () => { buildWave(waveTop, 0); buildWave(waveBottom, 15); };
+    build();
+    let rt;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150); });
+    if (!reduced) window.addEventListener('scroll', () => {
+      const r = $('#gallery').getBoundingClientRect();
+      const p = (window.innerHeight - r.top) / (window.innerHeight + r.height);
+      if (p < 0 || p > 1) return;
+      waveTop.style.transform = `translateX(${(-p * 40).toFixed(1)}px)`;
+      waveBottom.style.transform = `translateX(${(p * 40).toFixed(1)}px)`;
+    }, { passive: true });
   }
 
-  // Hero feature card cycles through tours
-  const card = $('#feature-card');
-  const featured = tours.filter(t => t.next);
-  let fi = Math.max(featured.findIndex(t => t.id === 'simien'), 0), paused = false;
-  function showFeature() {
-    const t = featured[fi];
-    if (!t) return;
-    $('#fc-title').textContent = t.name;
-    $('#fc-meta').textContent = `Next departure ${shortDate(t.next)}`;
-    card.dataset.tour = t.id;
+  // ---------- Inquiry form: opens WhatsApp with the message filled in ----------
+  const form = $('#inquiry');
+  if (form) {
+    const sel = $('#q-trip', form);
+    sel.innerHTML = '<option value="">Not sure yet</option>' +
+      `<optgroup label="Addis tours">${D.ADDIS_TOURS.map(t => `<option>${esc(t.name)}</option>`).join('')}</optgroup>` +
+      `<optgroup label="Day trips and weekends">${D.DAY_TRIPS.map(t => `<option>${esc(t.name)}</option>`).join('')}</optgroup>` +
+      `<optgroup label="Ethiopia tours">${D.ROUTES.map(r => `<option>${esc(r.name)}</option>`).join('')}<option>Somewhere else</option></optgroup>` +
+      '<optgroup label="Extras"><option>Airport pickup</option><option>Timkat special</option><option>Family-visit driver</option></optgroup>';
+    const pre = new URLSearchParams(location.search).get('trip');
+    if (pre) sel.value = pre;
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      let bad = null;
+      $$('[required]', form).forEach(el => {
+        const f = el.closest('.field'), msg = el.value.trim() ? '' : el.dataset.msg;
+        f.classList.toggle('invalid', !!msg);
+        let p = $('.err', f); if (!p) { p = document.createElement('p'); p.className = 'err'; f.appendChild(p); }
+        p.textContent = msg || '';
+        if (msg && !bad) bad = el;
+      });
+      if (bad) { bad.focus(); return; }
+      const v = Object.fromEntries(new FormData(form).entries());
+      const text = [
+        `Hi Ras Dashn, my name is ${v.name}.`,
+        `Trip: ${v.trip || 'Not sure yet'}`,
+        v.dates && `Dates: ${v.dates}`,
+        `Group size: ${v.group}`,
+        v.message && `\n${v.message}`
+      ].filter(Boolean).join('\n');
+      window.open(wa(text), '_blank', 'noopener');
+      const m = $('.form-msg', form);
+      m.className = 'form-msg show ok';
+      m.textContent = 'WhatsApp should open with your message filled in. Press send to reach us.';
+    });
   }
-  showFeature();
-  if (!reduced && featured.length > 1) {
-    setInterval(() => {
-      if (paused) return;
-      card.classList.add('fade');
-      setTimeout(() => { fi = (fi + 1) % featured.length; showFeature(); card.classList.remove('fade'); }, 300);
-    }, 4500);
-    ['mouseenter', 'focus'].forEach(ev => card.addEventListener(ev, () => { paused = true; }));
-    ['mouseleave', 'blur'].forEach(ev => card.addEventListener(ev, () => { paused = false; }));
-  }
-  card.addEventListener('click', () => chooseTour(card.dataset.tour));
-
-  // Tour cards and filters
-  const cats = ['All', ...new Set(tours.map(t => t.category))];
-  $('#filters').innerHTML = cats.map((c, i) => `<button class="chip" aria-pressed="${i === 0}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
-  function renderTours(cat) {
-    $('#tour-grid').innerHTML = tours.filter(t => cat === 'All' || t.category === cat).map((t, i) => `
-      <article class="tour">
-        <div class="ph ${i % 3 === 1 ? 'sand' : ''}" role="img" aria-label="${esc(t.name)} photo placeholder"><span class="tag">${esc(t.category)}</span><span>Photo</span></div>
-        <div class="tour-body">
-          <h3>${esc(t.name)}</h3>
-          <p>${esc(t.summary)}</p>
-          <div class="meta"><span><b>${t.days}</b> days</span><span>${t.next ? `Next: <b>${shortDate(t.next)}</b>` : 'No dates open'}</span><span>Up to ${t.seats} travellers</span></div>
-          <div class="foot">
-            <span class="price">${birr(t.price)}<small>per adult</small></span>
-            <a class="btn green" href="#book" data-book="${esc(t.id)}">Book <span class="arr" aria-hidden="true">→</span></a>
-          </div>
-        </div>
-      </article>`).join('');
-  }
-  $('#filters').addEventListener('click', e => {
-    const c = e.target.closest('.chip');
-    if (!c) return;
-    $$('.chip').forEach(x => x.setAttribute('aria-pressed', x === c));
-    renderTours(c.dataset.cat);
-  });
-  $('#tour-grid').addEventListener('click', e => { const a = e.target.closest('[data-book]'); if (a) chooseTour(a.dataset.book); });
-  renderTours('All');
-
-  // ---------- Booking ----------
-  tourSel.innerHTML = '<option value="">Choose a tour</option>' + tours.map(t => `<option value="${esc(t.id)}">${esc(t.name)}, ${t.days} days</option>`).join('');
-  const deps = $('#deps'), depMsg = $('#dep-msg');
-
-  function loadDeps() {
-    const t = byId(tourSel.value);
-    if (!t) { deps.innerHTML = ''; depMsg.textContent = 'Choose a tour to see departures.'; summary(); return; }
-    const dates = departuresFor(t).slice(0, 10);
-    deps.innerHTML = dates.map(d => `<label class="opt"><input type="radio" name="date" value="${d}"><span>${shortDate(d)}<small>${t.seats} seats</small></span></label>`).join('');
-    depMsg.textContent = `Departs every ${new Date(dates[0] + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' })} from Addis Ababa. We'll confirm seats are free.`;
-    summary();
-  }
-  tourSel.addEventListener('change', loadDeps);
-
-  const adults = $('#b-adults'), children = $('#b-children');
-  function clamp(el) { el.value = Math.min(Math.max(parseInt(el.value, 10) || 0, +el.min), +el.max); }
-  $$('[data-step]', bookForm).forEach(b => b.addEventListener('click', () => {
-    const [name, d] = b.dataset.step.split(':');
-    const el = name === 'adults' ? adults : children;
-    el.value = (parseInt(el.value, 10) || 0) + +d;
-    clamp(el); summary();
-  }));
-  [adults, children].forEach(el => { el.addEventListener('input', summary); el.addEventListener('blur', () => { clamp(el); summary(); }); });
-  bookForm.addEventListener('change', e => { if (e.target.name !== 'tour') summary(); });
-
-  function priceLines() {
-    const t = byId(tourSel.value);
-    if (!t) return null;
-    const a = Math.max(parseInt(adults.value, 10) || 0, 0), c = Math.max(parseInt(children.value, 10) || 0, 0);
-    const room = ($('[name=room]:checked', bookForm) || {}).value;
-    const childPrice = Math.round(t.price * CHILD_RATE);
-    const extra = room === 'private' ? Math.round(t.price * 0.15) * a : 0;
-    const lines = [[`${a} adult${a === 1 ? '' : 's'} × ${birr(t.price)}`, t.price * a]];
-    if (c) lines.push([`${c} child${c === 1 ? '' : 'ren'} × ${birr(childPrice)}`, childPrice * c]);
-    if (extra) lines.push(['Private rooms', extra]);
-    return { t, a, c, room, lines, total: lines.reduce((s, l) => s + l[1], 0) };
-  }
-
-  function summary() {
-    const p = priceLines();
-    const dateEl = $('[name=date]:checked', bookForm);
-    $('#sum-tour').textContent = p ? p.t.name : 'Choose a tour';
-    $('#sum-date').textContent = p ? (dateEl ? longDate(dateEl.value) + `, ${p.t.days} days` : 'Choose a departure date') : '';
-    if (!p) { $('#sum-lines').innerHTML = ''; $('#sum-total').textContent = 'ETB 0'; return; }
-    $('#sum-lines').innerHTML = p.lines.map(([k, v]) => `<div><dt>${k}</dt><dd>${birr(v)}</dd></div>`).join('');
-    $('#sum-total').textContent = birr(p.total);
-  }
-  summary();
-
-  bookForm.addEventListener('submit', e => {
-    e.preventDefault();
-    let ok = validate(bookForm);
-    if (ok && tourSel.value && !$('[name=date]:checked', bookForm)) {
-      depMsg.textContent = 'Choose a departure date.';
-      ($('[name=date]', bookForm) || tourSel).focus();
-      ok = false;
-    }
-    if (!ok) return;
-    const f = Object.fromEntries(new FormData(bookForm).entries());
-    const p = priceLines(), r = ref('EZ');
-    sendEmail(`Booking request ${r}: ${p.t.name}`, [
-      `Booking request ${r}`, '',
-      `Tour: ${p.t.name} (${p.t.days} days)`,
-      `Departure: ${longDate(f.date)}`,
-      `Adults: ${p.a}`, `Children under 12: ${p.c}`,
-      `Rooms: ${p.room === 'private' ? 'Private' : 'Shared twin'}`,
-      `Pickup in Addis: ${f.pickup}`, '',
-      ...p.lines.map(([k, v]) => `${k}: ${birr(v)}`),
-      `Estimated total: ${birr(p.total)} (club discounts applied on confirmation)`, '',
-      `Name: ${f.name}`, `Phone: ${f.phone}`, `Email: ${f.email}`,
-      f.nationality ? `Nationality: ${f.nationality}` : null,
-      f.notes ? `Special requests: ${f.notes}` : null
-    ]);
-    $('#book-area').innerHTML = `<div class="card done" tabindex="-1">${tick}
-      <h3>Almost done</h3><p class="ref">${esc(r)}</p>
-      <p>${esc(p.t.name)}, departing ${longDate(f.date)}. Estimated total ${birr(p.total)}.</p>
-      ${mailNote}
-      <p>We'll call you within one working day to confirm and send payment details.</p></div>`;
-    $('#book-area .done').focus();
-  });
-
-  // ---------- Travel club ----------
-  const clubForm = $('#club-form');
-  let billing = 'monthly';
-  function renderPlans(selected) {
-    $('#plans').innerHTML = PLANS.map(p => `
-      <label class="plan">
-        <input type="radio" name="plan" value="${esc(p.id)}"${p.id === selected ? ' checked' : ''}>
-        <span class="dot" aria-hidden="true"></span>
-        <span class="amt">${birr(billing === 'yearly' ? p.yearly : p.monthly)}<small>${esc(p.name)}, per ${billing === 'yearly' ? 'year' : 'month'}</small></span>
-        <span class="perks">${p.perks.map(esc).join('. ')}.</span>
-      </label>`).join('');
-  }
-  renderPlans('voyager');
-  $$('[name=billing]', clubForm).forEach(r => r.addEventListener('change', () => {
-    billing = r.value;
-    renderPlans(($('[name=plan]:checked', clubForm) || {}).value);
-  }));
-  clubForm.addEventListener('submit', e => {
-    e.preventDefault();
-    if (!$('[name=plan]:checked', clubForm)) { formMsg(clubForm, 'Choose a plan.', false); return; }
-    if (!validate(clubForm)) return;
-    const f = Object.fromEntries(new FormData(clubForm).entries());
-    const plan = PLANS.find(p => p.id === f.plan), r = ref('EC');
-    const price = billing === 'yearly' ? plan.yearly : plan.monthly, per = billing === 'yearly' ? 'year' : 'month';
-    sendEmail(`Travel club request ${r}: ${plan.name}`, [
-      `Travel club request ${r}`, '',
-      `Plan: ${plan.name}, ${birr(price)} per ${per}`, '',
-      `Name: ${f.name}`, `Email: ${f.email}`, `Phone: ${f.phone}`
-    ]);
-    $('#club-area').innerHTML = `<div class="done" tabindex="-1">${tick}
-      <h3>Almost a member</h3><p class="ref">${esc(r)}</p>
-      <p>${esc(plan.name)} plan, ${birr(price)} per ${per}.</p>
-      ${mailNote}
-      <p>We'll call to set up payment. Your discount starts as soon as your membership is active.</p></div>`;
-    $('#club-area .done').focus();
-  });
 })();
